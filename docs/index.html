@@ -83,6 +83,11 @@ td:first-child{white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.info{background:var(--accent-soft);color:var(--accent)}
+.steps{list-style:none;padding:0;margin:20px 0;display:grid;gap:14px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;max-width:none}
+.steps li::before{content:counter(s);font-family:var(--f-display);font-weight:800;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:14px}
+.steps li div{max-width:70ch;padding-top:2px}
+.c{color:var(--muted)}
 footer{margin-top:72px;font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:18px}
 </style>
 </head>
@@ -92,6 +97,7 @@ footer{margin-top:72px;font-size:14px;color:var(--muted);border-top:1px solid va
   <p>Contents</p>
   <ol>
     <li><a href="#what">What it does</a></li>
+    <li><a href="#install">Install</a></li>
     <li><a href="#pipeline">Pipeline</a></li>
     <li><a href="#detect">Detecting broken refs</a></li>
     <li><a href="#fingerprints">Fingerprints</a></li>
@@ -134,6 +140,37 @@ footer{margin-top:72px;font-size:14px;color:var(--muted);border-top:1px solid va
   <figure><img src="images/panel.png" width="440" height="900" alt="Resolve Mode panel listing three broken references. The first card shows Edge13 highlighted on Pad, with Preview, Before, Accept and Pick in 3D view buttons"><figcaption>Three broken references after the sketch profile was redrawn. Before is on for the first one.</figcaption></figure>
   <figure><img src="images/panel-candidates.png" width="430" height="796" alt="The ambiguous card expanded, listing candidate edges with similarity bars from 78% down to 58%, each with preview and accept buttons"><figcaption>An ambiguous match: the original edge was split into two, so no single candidate wins.</figcaption></figure>
 </div>
+
+<h2 id="install">Install</h2>
+<p>Resolve_Mode is a plain Python addon in FreeCAD's modern addon layout, with a <code>package.xml</code> manifest. You don't need to compile anything. It adds a button to the PartDesign toolbar and an entry to the Tools menu, and doesn't add a workbench of its own.</p>
+<h3>With the Addon Manager (recommended)</h3>
+<p>Resolve_Mode isn't in the official addon list yet, so add it once as a custom repository:</p>
+<ol class="steps">
+  <li><div>Open <b>Edit ▸ Preferences ▸ Addon Manager ▸ Custom repositories</b> and add <code>https://github.com/avongil/FreeCAD-Resolve_Mode</code> with branch <code>main</code>.</div></li>
+  <li><div>Open <b>Tools ▸ Addon Manager</b>, find <b>Resolve_Mode</b> and click <b>Install</b>.</div></li>
+  <li><div>Restart FreeCAD. The Addon Manager also tells you when there's an update.</div></li>
+</ol>
+<h3>By hand</h3>
+<ol class="steps">
+  <li><div>Download the repository from <a href="https://github.com/avongil/FreeCAD-Resolve_Mode">github.com/avongil/FreeCAD-Resolve_Mode</a> (<b>Code ▸ Download ZIP</b>) and unzip it.</div></li>
+  <li><div>Rename the unzipped folder from <code>FreeCAD-Resolve_Mode-main</code> to <code>Resolve_Mode</code> and move it into the <code>Mod</code> folder of your FreeCAD user folder.</div></li>
+  <li><div>Restart FreeCAD. To remove the addon, delete the folder.</div></li>
+</ol>
+<p>After copying, your FreeCAD user folder looks like this:</p>
+<pre><code>&lt;your FreeCAD user folder&gt;/
+└── Mod/
+    └── Resolve_Mode/                  <span class="c"># the unzipped folder, renamed</span>
+        ├── package.xml                <span class="c"># addon manifest</span>
+        └── freecad/
+            └── Resolve_Mode/
+                ├── init_gui.py        <span class="c"># GUI entry point</span>
+                ├── core/signature.py  <span class="c"># fingerprints and scoring (unit-tested)</span>
+                ├── references.py      <span class="c"># finds and relinks broken references</span>
+                ├── preferences.py     <span class="c"># settings in the parameter store</span>
+                ├── commands.py        <span class="c"># toolbar button and Tools menu entry</span>
+                ├── gui/               <span class="c"># observer, panel, picker, highlight, preference page</span>
+                └── resources/icons/</code></pre>
+<p><b>Where is my FreeCAD user folder?</b> In FreeCAD, open <i>View ▸ Panels ▸ Python console</i> and type <code>App.getUserAppDataDir()</code>. It prints the path. On Windows it is usually <code>%APPDATA%\FreeCAD\vXX-Y</code>, on Linux <code>~/.local/share/FreeCAD/vXX-Y</code>, and on macOS <code>~/Library/Application Support/FreeCAD/vXX-Y</code>. If there is no <code>Mod</code> folder yet, create it.</p>
 
 <h2 id="pipeline">Pipeline</h2>
 <p>A single document observer drives everything. Observer slots only record which document changed. The actual work runs on the Qt event loop after the recompute has finished, and is postponed while <code>doc.Recomputing</code> is true, because FreeCAD pumps events during a recompute.</p>
