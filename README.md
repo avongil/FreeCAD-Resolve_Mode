@@ -31,14 +31,48 @@ FreeCAD 1.1 or newer. Developed and tested on FreeCAD 27.1 dev (weekly 2026.11.0
 
 ## Install
 
-Copy the repository folder into your FreeCAD user `Mod` folder, so that you get:
+### With the Addon Manager (recommended)
 
-```
-%APPDATA%\FreeCAD\<version>\Mod\Resolve_Mode\package.xml
-%APPDATA%\FreeCAD\<version>\Mod\Resolve_Mode\freecad\Resolve_Mode\...
-```
+Resolve_Mode isn't in the official addon list yet, so add it once as a custom repository:
 
-(`~/.local/share/FreeCAD/<version>/Mod/` on Linux, `~/Library/Application Support/FreeCAD/<version>/Mod/` on macOS.) Then restart FreeCAD.
+1. **Edit > Preferences > Addon Manager > Custom repositories**: add
+   `https://github.com/avongil/FreeCAD-Resolve_Mode` with branch `main`.
+2. Open **Tools > Addon Manager**, find **Resolve_Mode**, and click **Install**.
+3. Restart FreeCAD.
+
+The Addon Manager also tells you when there's an update.
+
+### By hand
+
+1. Click **Code > Download ZIP** on this page and unzip it.
+2. Rename the unzipped folder from `FreeCAD-Resolve_Mode-main` to **`Resolve_Mode`**.
+3. Move it into the `Mod` folder of your FreeCAD user folder:
+
+   ```
+   <your FreeCAD user folder>/
+   └── Mod/
+       └── Resolve_Mode/            <- the unzipped folder, renamed
+           ├── package.xml
+           └── freecad/
+               └── Resolve_Mode/
+                   ├── init_gui.py
+                   └── ...
+   ```
+
+4. Restart FreeCAD.
+
+<details>
+<summary>Where is my FreeCAD user folder?</summary>
+
+In FreeCAD, open *View > Panels > Python console* and type `App.getUserAppDataDir()`. It prints the path. Usually it is:
+
+- Windows: `%APPDATA%\FreeCAD\vXX-Y` (for example `C:\Users\<you>\AppData\Roaming\FreeCAD\v1-1`)
+- Linux: `~/.local/share/FreeCAD/vXX-Y`
+- macOS: `~/Library/Application Support/FreeCAD/vXX-Y`
+
+`vXX-Y` is your FreeCAD version. If there's no `Mod` folder yet, create it.
+
+</details>
 
 ## Use
 
