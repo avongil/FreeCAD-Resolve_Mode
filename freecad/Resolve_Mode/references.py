@@ -441,6 +441,29 @@ def transaction(doc, name: str):
         doc.commitTransaction()
 
 
+def link_state(obj, prop: str) -> list[tuple[str, list[str]]]:
+    """The property's groups with targets as names, so two states can be compared."""
+    return [(target.Name if target else "", subs) for target, subs in read_groups(obj, prop)]
+
+
+def restore_links(doc, states) -> None:
+    """Make sure ``[(object name, property, link_state), ...]`` is what the document holds.
+
+    Undoing the relink of an attachment does not always bring the broken entry
+    back: FreeCAD restores ``AttachmentSupport`` while the object still sits at
+    the new position, decides that ``?Face2`` must be ``Face2`` because the
+    placement matches, and drops the marker. By the time the undo has finished
+    the old placement is back, so writing the entry again keeps the marker.
+    """
+    for name, prop, state in states:
+        obj = doc.getObject(name)
+        if obj is None or link_state(obj, prop) == state:
+            continue
+        groups = [(doc.getObject(target), subs) for target, subs in state]
+        if all(target is not None for target, _ in groups):
+            write_groups(obj, prop, groups)
+
+
 # --------------------------------------------------------------------------
 # Preview
 
@@ -480,6 +503,7 @@ def preview_shape(ref: Ref, element: str) -> Preview:
         groups.append((target, kept or subs))
     shape, error = None, ""
     was_valid = obj.isValid()
+    placement = obj.Placement.copy() if ref.prop == "AttachmentSupport" else None
     doc.openTransaction("Resolve_Mode preview")
     try:
         write_groups(obj, ref.prop, groups)
@@ -491,6 +515,11 @@ def preview_shape(ref: Ref, element: str) -> Preview:
     except Exception as exc:
         error = str(exc)
     finally:
+        if placement is not None:
+            # Move back before aborting. If the object still sits on the candidate
+            # when the old link is restored, FreeCAD takes the candidate for the
+            # missing face and keeps it (see restore_links).
+            obj.Placement = placement
         doc.abortTransaction()
         if not was_valid and obj.isValid():
             # Aborting restores properties but not the error flag; recompute the

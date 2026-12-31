@@ -32,6 +32,8 @@ class Controller:
         self._busy = False
         self._suppress = False  # True while a preview recomputes: not a user change
         self._dismissed: dict[str, frozenset] = {}  # doc -> broken set the user closed the panel on
+        self._applied: dict[str, list] = {}  # doc -> [(undo label, links before)] of our relinks
+        self._undone: dict[str, list] = {}  # same, for relinks that can be redone
 
     # -- document observer slots (App.addDocumentObserver) ----------------
 
@@ -48,19 +50,40 @@ class Controller:
             pass
 
     def slotUndoDocument(self, doc):
+        entry = self._move_entry(self._applied, self._undone, doc.Name, doc.RedoNames)
+        if entry is not None:
+            try:
+                R.restore_links(doc, entry[1])
+            except Exception as exc:
+                App.Console.PrintWarning(f"[Resolve_Mode] could not restore the broken reference: {exc}\n")
         self._schedule(doc.Name)
 
     def slotRedoDocument(self, doc):
+        self._move_entry(self._undone, self._applied, doc.Name, doc.UndoNames)
         self._schedule(doc.Name)
 
+    @staticmethod
+    def _move_entry(source, dest, doc_name, names):
+        """Move our newest entry to ``dest`` if it is the step just undone or redone."""
+        entries = source.get(doc_name)
+        if not entries or not names or entries[-1][0] != names[0]:
+            return None
+        entry = entries.pop()
+        dest.setdefault(doc_name, []).append(entry)
+        return entry
+
     def slotActivateDocument(self, doc):
+        # Only show the document's state. Storing fingerprints here would modify a
+        # document the user merely switched to.
         if self._panel_visible():
-            self._schedule(doc.Name)
+            QtCore.QTimer.singleShot(0, self._show_active)
 
     def slotDeletedDocument(self, doc):
         name = doc.Name
         self._pending.discard(name)
         self._dismissed.pop(name, None)
+        self._applied.pop(name, None)
+        self._undone.pop(name, None)
         if self.picker.active and self.picker.ref.doc == name:
             self.picker.forget()  # document is going away; nothing to restore
         if self.highlighter.current is not None:
@@ -101,7 +124,7 @@ class Controller:
         if prefs.get_bool("StoreSignatures"):
             R.capture_document(doc)
         if self._panel_visible():
-            if self.panel.doc_name in (doc.Name, None) and App.ActiveDocument is doc:
+            if App.ActiveDocument is doc:
                 self._fill(doc)
             return
         if not prefs.get_bool("AutoOpen") or App.ActiveDocument is not doc:
@@ -244,6 +267,11 @@ class Controller:
         if self.panel is not None:
             self.panel.set_busy(True)
         stale = []
+        before = []
+        for name, prop in dict.fromkeys((ref.obj, ref.prop) for ref, _ in fixes):
+            obj = doc.getObject(name)
+            if obj is not None:
+                before.append((name, prop, R.link_state(obj, prop)))
         try:
             with R.transaction(doc, label):
                 for ref, el in fixes:
@@ -251,6 +279,9 @@ class Controller:
                         R.relink(ref, el)
                     except R.StaleReference:
                         stale.append(ref)
+            if len(stale) < len(fixes):
+                self._applied.setdefault(doc.Name, []).append((label, before))
+                self._undone.pop(doc.Name, None)
             doc.recompute()
         finally:
             self._busy = False
