@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: previewing a sketch attachment could relink the sketch, although nothing had been accepted.
+- Fixed: undoing an accepted sketch attachment now brings the broken reference back.
+- Fixed: with the panel open, switching documents now shows the active document.
+- Fixed: switching to a document no longer stores fingerprints in it, which marked it as modified.
+
 ## 0.2.1 (2026-11-20)
 
 - The Highlight button is now **Before**, with a rewind-clock icon. It takes you back to the model before the feature and highlights the candidate there.
